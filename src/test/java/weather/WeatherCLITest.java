@@ -44,6 +44,12 @@ class WeatherCLITest {
         return bytes.toString(StandardCharsets.UTF_8);
     }
 
+    /** chicago is 60°F, every other city is 75°F. */
+    private final WeatherDataProvider differentTemps = location ->
+            new WeatherData(location,
+                    location.name().equals("Chicago") ? 60.0 : 75.0,
+                    50.0, 10.0);
+
     @Test
     void helpListsTheCommands() {
         String output = runCli(fakeProvider, "help\nquit\n");
@@ -125,5 +131,36 @@ class WeatherCLITest {
 
         assertTrue(output.contains("Could not get weather data: network down"));
         assertTrue(output.contains("Goodbye."));
+    }
+
+    @Test
+    void compareShowsBothLocationsAndTheWarmerOne() {
+        String output = runCli(differentTemps, "compare Chicago \"New York\"\nquit\n");
+
+        assertTrue(output.contains("Chicago"));
+        assertTrue(output.contains("New York"));
+        assertTrue(output.contains("New York is 15.0"));
+    }
+
+    @Test
+    void compareWithOneArgumentPrintsUsage() {
+        String output = runCli(fakeProvider, "compare Chicago\nquit\n");
+
+        assertTrue(output.contains("Usage: compare <location1> <location2>"));
+    }
+
+    @Test
+    void summaryPrintsTheServiceSentence() {
+        String output = runCli(fakeProvider, "summary Chicago\nquit\n");
+
+        assertTrue(output.contains("Chicago is currently 70"));
+        assertTrue(output.contains("50% humidity"));
+    }
+
+    @Test
+    void warmestPrintsTheWarmestLocation() {
+        String output = runCli(differentTemps, "warmest\nquit\n");
+
+        assertTrue(output.contains("Warmest location: New York at 75.0"));
     }
 }
