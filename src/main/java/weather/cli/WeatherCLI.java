@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 import weather.model.Location;
 import weather.model.WeatherData;
 import weather.service.WeatherService;
+import weather.model.WeatherComparison;
 
 /**
  * interactive command-line interface. reads commands, validates them, calls
@@ -79,12 +80,21 @@ public class WeatherCLI {
                         showCurrent(args.get(0));
                     }
                 }
-                // TODO: implement these the same way "current" is done
-                //   compare <location1> <location2>  -> service.compare(...)
-                //   summary <location>               -> service.summarize(...)
-                //   warmest                          -> service.findWarmest()
-                case "compare", "summary", "warmest" ->
-                        out.println("Not implemented yet: " + command);
+                case "compare" -> {
+                    if (hasArgs(args, 2, "compare <location1> <location2>")) {
+                        showComparison(args.get(0), args.get(1));
+                    }
+                }
+                case "summary" -> {
+                    if (hasArgs(args, 1, "summary <location>")) {
+                        out.println(service.summarize(args.get(0)));
+                    }
+                }
+                case "warmest" -> {
+                    if (hasArgs(args, 0, "warmest")) {
+                        showWarmest();
+                    }
+                }
                 case "quit", "exit" -> {
                     out.println("Goodbye.");
                     return false;
@@ -131,6 +141,36 @@ public class WeatherCLI {
         out.printf(Locale.US, "  Temperature: %.1f°F%n", data.temperatureFahrenheit());
         out.printf(Locale.US, "  Humidity:    %.0f%%%n", data.relativeHumidityPercent());
         out.printf(Locale.US, "  Wind speed:  %.1f mph%n", data.windSpeedMph());
+    }
+
+    private void showComparison(String firstName, String secondName) throws IOException {
+        WeatherComparison result = service.compare(firstName, secondName);
+        WeatherData a = result.first();
+        WeatherData b = result.second();
+
+        out.printf(Locale.US, "%-13s%-12s%-12s%n", "", a.location().name(), b.location().name());
+        out.printf(Locale.US, "%-13s%-12s%-12s%n", "Temperature",
+                String.format(Locale.US, "%.1f°F", a.temperatureFahrenheit()),
+                String.format(Locale.US, "%.1f°F", b.temperatureFahrenheit()));
+        out.printf(Locale.US, "%-13s%-12s%-12s%n", "Humidity",
+                String.format(Locale.US, "%.0f%%", a.relativeHumidityPercent()),
+                String.format(Locale.US, "%.0f%%", b.relativeHumidityPercent()));
+        out.printf(Locale.US, "%-13s%-12s%-12s%n", "Wind speed",
+                String.format(Locale.US, "%.1f mph", a.windSpeedMph()),
+                String.format(Locale.US, "%.1f mph", b.windSpeedMph()));
+
+        double difference = Math.abs(result.temperatureDifference());
+        if (difference == 0) {
+            out.println("Both locations have the same temperature.");
+        } else {
+            out.printf(Locale.US, "%s is %.1f°F warmer.%n", result.warmer().location().name(), difference);
+        }
+    }
+
+    private void showWarmest() throws IOException {
+        WeatherData warmest = service.findWarmest();
+        out.printf(Locale.US, "Warmest location: %s at %.1f°F%n",
+                warmest.location().name(), warmest.temperatureFahrenheit());
     }
 
     // ----- helpers -----
